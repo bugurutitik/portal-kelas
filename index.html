@@ -385,17 +385,17 @@
       <form onsubmit="submitResetPassword(event)" class="space-y-3">
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">Kata Sandi Lama</label>
-          <input type="password" id="reset-old-pass" required placeholder="Masukkan kata sandi saat ini"
+          <input type="password" id="reset-old-pass" required autocomplete="current-password" placeholder="Masukkan kata sandi saat ini"
             class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">Kata Sandi Baru (Minimal 4 karakter)</label>
-          <input type="password" id="reset-new-pass" required minlength="4" placeholder="Ketik kata sandi baru"
+          <input type="password" id="reset-new-pass" required minlength="4" autocomplete="new-password" placeholder="Ketik kata sandi baru"
             class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">Ulangi Kata Sandi Baru</label>
-          <input type="password" id="reset-confirm-pass" required minlength="4" placeholder="Ketik ulang kata sandi baru"
+          <input type="password" id="reset-confirm-pass" required minlength="4" autocomplete="new-password" placeholder="Ketik ulang kata sandi baru"
             class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
         </div>
         <div class="pt-2 flex justify-end gap-2">
@@ -451,7 +451,7 @@
         </div>
         <div>
           <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1.5">🔒 Kata Sandi</label>
-          <input type="password" id="login-password" required placeholder="Masukkan kata sandi"
+          <input type="password" id="login-password" required autocomplete="current-password" placeholder="Masukkan kata sandi"
             class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-blue-500 outline-none text-base font-semibold" />
         </div>
         <button type="submit"
@@ -462,7 +462,7 @@
 
       <div class="mt-6 p-3.5 rounded-2xl bg-sky-50 border border-sky-200 text-xs text-slate-600 space-y-1">
         <p class="font-bold text-sky-900">💡 Petunjuk Masuk:</p>
-        <p>• <strong>Guru:</strong> Gunakan NIP (<code>198909142019022006</code>) & Password Guru (<code>guru123</code>).</p>
+        <p>• <strong>Guru:</strong> Gunakan NIP (<code>198909142019022006</code>).</p>
         <p>• <strong>Siswa:</strong> Gunakan NIS sebagai Username & Password awal.</p>
       </div>
     </div>
@@ -637,6 +637,7 @@
             </thead>
             <tbody id="tbody-matrix-bulanan"></tbody>
           </table>
+          <div id="info-libur-bulanan" class="mt-3 text-[11px] text-amber-900"></div>
           <div class="grid grid-cols-2 gap-8 mt-6 text-xs">
             <div class="text-center">
               <p>Mengetahui,</p><p>Kepala Sekolah</p><div class="h-14"></div>
@@ -695,6 +696,7 @@
             </thead>
             <tbody id="tbody-rekap-rentang"></tbody>
           </table>
+          <div id="info-libur-rentang" class="mt-3 text-xs text-amber-900"></div>
           <div class="grid grid-cols-2 gap-8 mt-8 text-xs">
             <div class="text-center">
               <p>Mengetahui,</p><p>Kepala Sekolah</p><div class="h-14"></div>
@@ -865,6 +867,34 @@
                 ⬇ PdfGenerator.gs
               </button>
             </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <h3 class="font-bold text-slate-900 text-base">🕒 Histori Login Pengguna</h3>
+              <p class="text-xs text-slate-500">Catatan waktu dan akun (Guru / Siswa) yang melakukan login ke portal.</p>
+            </div>
+            <button onclick="muatHistoriLogin()" class="bg-blue-800 hover:bg-blue-900 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition">
+              ↻ Muat Histori Login
+            </button>
+          </div>
+          <div class="overflow-x-auto border border-slate-200 rounded-xl max-h-64">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-100 text-slate-700 uppercase border-b border-slate-200">
+                  <th class="py-2 px-3">Waktu</th>
+                  <th class="py-2 px-3">Role</th>
+                  <th class="py-2 px-3">Username / NIS</th>
+                  <th class="py-2 px-3">Nama</th>
+                  <th class="py-2 px-3">Status</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-histori-login" class="divide-y divide-slate-100">
+                <tr><td colspan="5" class="py-4 text-center text-slate-400">Klik "Muat Histori Login" untuk melihat riwayat login.</td></tr>
+              </tbody>
+            </table>
           </div>
         </div>
 
@@ -1888,6 +1918,17 @@
           logMap[l.nis][l.hari] = l.status;
         });
 
+        const liburBulanList = [];
+        for (let d = 1; d <= daysInMonth; d++) {
+          const isoL = `${tahun}-${String(bulan).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+          if (hariLiburMap[isoL]) liburBulanList.push(`Tgl ${d}: ${hariLiburMap[isoL]}`);
+        }
+        const elLibBul = document.getElementById("info-libur-bulanan");
+        if (elLibBul) {
+          elLibBul.innerHTML = liburBulanList.length
+            ? ('<p class="font-bold mb-1">Keterangan Hari Libur / Tanggal Merah:</p><ul class="list-disc pl-5 space-y-0.5">' + liburBulanList.map(item => `<li>${item}</li>`).join("") + '</ul>')
+            : "";
+        }
         const trHead = document.getElementById("tr-tanggal-header");
         trHead.innerHTML = "";
         for (let d = 1; d <= 31; d++) {
@@ -1952,6 +1993,15 @@
           else if (l.status === "I") rekapMap[l.nis].I++;
           else if (l.status === "A") rekapMap[l.nis].A++;
         });
+        const liburRentangList = (hariLiburList || [])
+          .filter(h => h.tanggal >= tglMulai && h.tanggal <= tglSelesai)
+          .map(h => `${formatTanggalIndo(h.tanggal)} (${h.keterangan})`);
+        const elLibRen = document.getElementById("info-libur-rentang");
+        if (elLibRen) {
+          elLibRen.innerHTML = liburRentangList.length
+            ? ('<p class="font-bold mb-1">Keterangan Hari Libur / Tanggal Merah:</p><ul class="list-disc pl-5 space-y-0.5">' + liburRentangList.map(item => `<li>${item}</li>`).join("") + '</ul>')
+            : "";
+        }
         const tbody = document.getElementById("tbody-rekap-rentang");
         tbody.innerHTML = "";
         siswaList.forEach(s => {
@@ -1998,6 +2048,12 @@
         const marginY = 5;
         const tableW = pageW - marginX * 2;
 
+        const liburPdfBul = [];
+        for (let d = 1; d <= daysInMonth; d++) {
+          const isoL = `${tahun}-${String(bulan).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+          if (hariLiburMap[isoL]) liburPdfBul.push("Tgl " + d + ": " + hariLiburMap[isoL]);
+        }
+
         doc.setFont("helvetica", "bold");
         doc.setFontSize(9.5);
         doc.text("DAFTAR HADIR PESERTA DIDIK KELAS VI", pageW / 2, marginY + 3.2, { align: "center" });
@@ -2007,8 +2063,9 @@
         const startY = marginY + 9.5;
         const nSiswa = Math.max(siswaList.length, 1);
         const estHeadH = 9.0;
-        const availH = pageH - startY - marginY - estHeadH;
-        const rowH = Math.max(3.2, Math.min(5.2, availH / nSiswa));
+        const liburBlockH = liburPdfBul.length > 0 ? (4.5 + liburPdfBul.length * 3.0) : 0;
+        const availH = pageH - startY - marginY - estHeadH - liburBlockH;
+        const rowH = Math.max(2.6, Math.min(5.2, availH / nSiswa));
 
         const headRow1 = [
           { content: "No", rowSpan: 2, styles: { halign: "center", valign: "middle" } },
@@ -2109,6 +2166,22 @@
           columnStyles: colStyles
         });
 
+        if (liburPdfBul.length > 0) {
+          let curY = (doc.lastAutoTable ? doc.lastAutoTable.finalY : (startY + estHeadH + nSiswa * rowH)) + 3.5;
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(6.5);
+          doc.text("Keterangan Hari Libur / Tanggal Merah:", marginX, curY);
+          curY += 3.0;
+          doc.setFont("helvetica", "normal");
+          doc.setFontSize(6.2);
+          liburPdfBul.forEach(item => {
+            if (curY <= pageH - marginY) {
+              doc.text("• " + item, marginX + 2, curY);
+              curY += 2.8;
+            }
+          });
+        }
+
         const fileName = `Presensi_Bulanan_${NAMA_BULAN[bulan]}_${tahun}_A4_1Lembar.pdf`;
         doc.save(fileName);
         showToastPortal("✅ PDF Presensi Bulanan berhasil diunduh: " + fileName);
@@ -2145,6 +2218,10 @@
         const marginY = 6;
         const tableW = pageW - marginX * 2;
 
+        const liburPdfRen = (hariLiburList || [])
+          .filter(h => h.tanggal >= tglMulai && h.tanggal <= tglSelesai)
+          .map(h => formatTanggalIndo(h.tanggal) + " (" + h.keterangan + ")");
+
         doc.setFont("helvetica", "bold");
         doc.setFontSize(10.5);
         doc.text("REKAPITULASI KEHADIRAN PESERTA DIDIK KELAS VI", pageW / 2, marginY + 3.5, { align: "center" });
@@ -2154,8 +2231,9 @@
         const startY = marginY + 11.0;
         const nSiswa = Math.max(siswaList.length, 1);
         const estHeadH = 6.5;
-        const availH = pageH - startY - marginY - estHeadH;
-        const rowH = Math.max(3.6, Math.min(5.8, availH / nSiswa));
+        const liburBlockH = liburPdfRen.length > 0 ? (4.8 + liburPdfRen.length * 3.2) : 0;
+        const availH = pageH - startY - marginY - estHeadH - liburBlockH;
+        const rowH = Math.max(2.8, Math.min(5.8, availH / nSiswa));
 
         const body = siswaList.map(s => {
           const r = rekapMap[s.nis] || { S: 0, I: 0, A: 0 };
@@ -2203,6 +2281,22 @@
             6: { cellWidth: 22, halign: "center", fontStyle: "bold" }
           }
         });
+
+        if (liburPdfRen.length > 0) {
+          let curY = (doc.lastAutoTable ? doc.lastAutoTable.finalY : (startY + estHeadH + nSiswa * rowH)) + 4.0;
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(7.0);
+          doc.text("Keterangan Hari Libur / Tanggal Merah:", marginX, curY);
+          curY += 3.2;
+          doc.setFont("helvetica", "normal");
+          doc.setFontSize(6.6);
+          liburPdfRen.forEach(item => {
+            if (curY <= pageH - marginY) {
+              doc.text("• " + item, marginX + 2, curY);
+              curY += 3.0;
+            }
+          });
+        }
 
         const fileName = `Rekap_Presensi_${tglMulai}_sd_${tglSelesai}_A4_1Lembar.pdf`;
         doc.save(fileName);
@@ -4886,6 +4980,31 @@ function replacePlaceholdersInDocument(doc, mapObj) {
         const blob = new Blob([BACKUP_PDF_GS_SOURCE], { type: "text/plain;charset=utf-8" });
         triggerDownloadBlob(blob, "PdfGenerator_Backup_" + stamp + ".gs");
         showToastPortal("✅ File PdfGenerator.gs berhasil diunduh!");
+      }
+    }
+
+    async function muatHistoriLogin() {
+      const tbody = document.getElementById("tbody-histori-login");
+      if (!tbody) return;
+      tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-500">Memuat histori login...</td></tr>`;
+      try {
+        const res = await callApi({ action: "getHistoriLogin" });
+        const rows = (res && res.rows) ? res.rows : [];
+        if (!rows.length) {
+          tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-400">Belum ada catatan histori login.</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = rows.map(r => `
+          <tr>
+            <td class="py-2 px-3 font-medium text-slate-700">${r.waktu || "-"}</td>
+            <td class="py-2 px-3 font-bold text-blue-800">${r.role || "-"}</td>
+            <td class="py-2 px-3">${r.username || "-"}</td>
+            <td class="py-2 px-3 font-semibold text-slate-800">${r.nama || "-"}</td>
+            <td class="py-2 px-3 font-bold ${r.status === 'BERHASIL' ? 'text-emerald-700' : 'text-rose-600'}">${r.status || "-"}</td>
+          </tr>
+        `).join("");
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-rose-600">Gagal memuat histori login: ${err.message}</td></tr>`;
       }
     }
 
