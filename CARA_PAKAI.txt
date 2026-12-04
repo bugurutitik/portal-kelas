@@ -1,0 +1,27 @@
+BELAJAR TKA SD NEGERI 1 PETUGURAN
+
+HALAMAN SISWA
+- Buka index.html.
+- Isi nama lengkap dan asal sekolah untuk membuka menu Materi dan Latihan.
+
+HALAMAN GURU
+- Jika aplikasi dipasang pada hosting yang mendukung folder index, buka alamat /admin/.
+- Alternatif: buka admin.html (atau admin/index.html jika dijalankan dari folder lokal).
+- Masukkan sandi guru yang berlaku. Sandi bawaan aplikasi: tka123.
+- Tombol login guru tidak ditampilkan pada halaman siswa.
+
+LUPA SANDI GURU (RESET PASSWORD)
+- Pada kolom "Masukkan Sandi Guru" halaman siswa (fitur guru), klik tautan
+  "Lupa sandi guru? Reset & kirim sandi baru ke email".
+- Aplikasi membuat sandi baru otomatis, menyimpannya, lalu membuka aplikasi email
+  dengan isi sandi terbaru yang ditujukan ke titikambarwati16@gmail.com.
+- Tekan tombol kirim pada aplikasi email; sandi baru langsung berlaku.
+- Catatan: karena aplikasi berjalan tanpa server, pengiriman memakai aplikasi email
+  yang ada di perangkat (mailto). Pastikan ada aplikasi email aktif di perangkat.
+- Setelah masuk dengan sandi dari email, ganti kembali sandi melalui menu
+  "Ubah Sandi Guru" agar mudah diingat.
+
+CATATAN PENTING
+- Folder assets harus tetap berada satu tingkat di atas folder admin.
+- Jangan memindahkan index.html, admin.html, folder admin, atau folder assets secara terpisah.
+- Login berbasis JavaScript dan sandi yang disimpan di browser hanya menyamarkan akses UI, bukan keamanan server. Untuk data sensitif, gunakan autentikasi sisi server.
