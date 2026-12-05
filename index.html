@@ -6526,7 +6526,7 @@ function replacePlaceholdersInDocument(doc, mapObj) {
             textX += cWidths[4];
 
             // 5. NILAI RAPOR (NA (S) + NA (ASAS)) : 2
-            drawCenteredBoxText('NILAI RAPOR (NA (S) + NA (ASAS)) : 2', textX + cWidths[5] / 2, yTop, headerHeight, cWidths[5], 5.7);
+            drawCenteredBoxText('NILAI RAPOR (75% S + 25% ASAS)', textX + cWidths[5] / 2, yTop, headerHeight, cWidths[5], 5.7);
           };
 
           sheetsData.forEach(function(sheet, sIdx) {
@@ -6872,8 +6872,66 @@ function replacePlaceholdersInDocument(doc, mapObj) {
           const rowH = Math.max(3.4, Math.min(4.0, availBodyH / nRows));
           const fontBody = rowH < 3.7 ? 6.0 : 6.4;
 
-          // ==================== HALAMAN 1 - LEMBAR KIRI ====================
-          drawRekapTitleBlock(p1MarginL, p1TableW);
+          const tblStylesRekap = {
+            font: 'helvetica',
+            fontSize: fontBody,
+            lineColor: [0, 0, 0],
+            lineWidth: 0.2,
+            textColor: [0, 0, 0],
+            cellPadding: { top: 0.14, right: 0.45, bottom: 0.14, left: 0.45 },
+            minCellHeight: rowH,
+            valign: 'middle'
+          };
+          const tblHeadStylesRekap = {
+            fillColor: [217, 225, 242],
+            textColor: [0, 0, 0],
+            fontStyle: 'bold',
+            fontSize: 5.5,
+            minCellHeight: estHeadH,
+            cellPadding: { top: 0.35, right: 0.35, bottom: 0.35, left: 0.35 }
+          };
+
+          // Susunan kolom Halaman 2 (total = 205 mm) selaras dengan Halaman 1 & pola cetakPdfDaftarNilai:
+          // NO (8.5) + rightMapels + EKSTRAKURIKULER (34.0) + KETIDAKHADIRAN: Sakit (11.5), Izin (11.5), Tanpa Keterangan (16.0)
+          const wNo2 = 8.5;
+          const wEkskul = 34.0;
+          const wSakit = 11.5;
+          const wIzin = 11.5;
+          const wAlfa = 16.0;
+          const wAbsenTotal = wSakit + wIzin + wAlfa; // 39.0 mm
+          const fixedW2 = wNo2 + wEkskul + wAbsenTotal; // 81.5 mm
+          const remW2 = p2TableW - fixedW2; // 123.5 mm
+          const wEachMapel2 = rightMapels.length > 0 ? (remW2 / rightMapels.length) : 0;
+
+          const body2 = siswaList.map(function(s, idx) {
+            const mVals2 = rightMapels.map(function(m) {
+              return getNilaiSiswaUntukMapel(s.stuKey, m);
+            });
+            const ekskulStr = s.ekskulPredikat
+              ? (String(s.ekskulNama || 'Pramuka') + ' (' + s.ekskulPredikat + ')')
+              : String(s.ekskulNama || '');
+            return [s.no || (idx + 1)]
+              .concat(mVals2)
+              .concat([
+                ekskulStr,
+                (s.sakit !== undefined && s.sakit !== null) ? String(s.sakit) : '0',
+                (s.izin !== undefined && s.izin !== null) ? String(s.izin) : '0',
+                (s.alfa !== undefined && s.alfa !== null) ? String(s.alfa) : '0'
+              ]);
+          });
+
+          const colStyles2 = {
+            0: { cellWidth: wNo2, halign: 'center' }
+          };
+          for (let i = 0; i < rightMapels.length; i++) {
+            colStyles2[1 + i] = { cellWidth: wEachMapel2, halign: 'center', fontStyle: 'bold' };
+          }
+          const idxEkskul = 1 + rightMapels.length;
+          colStyles2[idxEkskul] = { cellWidth: wEkskul, halign: 'center' };
+          colStyles2[idxEkskul + 1] = { cellWidth: wSakit, halign: 'center' };
+          colStyles2[idxEkskul + 2] = { cellWidth: wIzin, halign: 'center' };
+          colStyles2[idxEkskul + 3] = { cellWidth: wAlfa, halign: 'center' };
+
 
           const wNo1 = 6.5;
           const wNama1 = 53.5;
@@ -6912,29 +6970,86 @@ function replacePlaceholdersInDocument(doc, mapObj) {
             colStyles1[3 + i] = { cellWidth: wEachMapel1, halign: 'center', fontStyle: 'bold' };
           }
 
+          // ==================== PENGUKURAN TINGGI BARIS (SAMA UNTUK HALAMAN 1 & 2) ====================
+          // Teks yang membungkus (nama panjang / ekskul panjang) bisa membuat baris satu halaman lebih tinggi.
+          // Tinggi tiap baris diukur dulu di dokumen sementara, lalu dipakai tinggi terbesar untuk kedua halaman.
+          const ukurTinggiBarisRekap = function() {
+            const scratch = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+            scratch.autoTable({
+              startY: startY,
+              margin: { left: p1MarginL, right: p1MarginR, top: marginTop, bottom: marginBottom },
+              head: [head1Row],
+              body: body1,
+              theme: 'grid',
+              styles: tblStylesRekap,
+              headStyles: tblHeadStylesRekap,
+              tableWidth: p1TableW,
+              columnStyles: colStyles1
+            });
+            const m1 = (scratch.lastAutoTable.body || []).map(function(r) { return Number(r.height) || 0; });
+            const headH = (scratch.lastAutoTable.head || []).reduce(function(tot, r) { return tot + (Number(r.height) || 0); }, 0);
+
+            const scratch2 = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+            scratch2.autoTable({
+              startY: startY,
+              margin: { left: p2MarginL, right: p2MarginR, top: marginTop, bottom: marginBottom },
+              body: body2,
+              theme: 'grid',
+              styles: tblStylesRekap,
+              tableWidth: p2TableW,
+              columnStyles: colStyles2
+            });
+            const m2 = (scratch2.lastAutoTable.body || []).map(function(r) { return Number(r.height) || 0; });
+
+            const hasil = [];
+            let total = headH;
+            for (let i = 0; i < nRows; i++) {
+              const h = Math.max(tblStylesRekap.minCellHeight, m1[i] || 0, m2[i] || 0);
+              hasil.push(h);
+              total += h;
+            }
+            return { hasil: hasil, total: total };
+          };
+
+          // ==================== MUAT 1 HALAMAN PER LEMBAR (TOTAL 2 HALAMAN) ====================
+          // Jika tabel + tanda tangan melebihi 1 halaman, ukuran font, padding & tinggi baris
+          // diperkecil bertahap sampai seluruh baris dan tanda tangan muat dalam 1 halaman per lembar.
+          const batasTinggiTabel = pageH - startY - marginBottom - gapBelowTable - signBlockHeight;
+          const fontBodyAwal = fontBody;
+          const rowHAwal = rowH;
+          let tinggiBarisSeragam = null;
+          for (let langkah = 0; langkah <= 40; langkah++) {
+            const skala = 1 - (langkah * 0.012);
+            tblStylesRekap.fontSize = Math.max(3.6, fontBodyAwal * skala);
+            tblStylesRekap.cellPadding = {
+              top: 0.14 * skala, right: 0.45, bottom: 0.14 * skala, left: 0.45
+            };
+            tblStylesRekap.minCellHeight = Math.max(2.4, rowHAwal * skala);
+            tblHeadStylesRekap.fontSize = Math.max(3.8, 5.5 * skala);
+            tblHeadStylesRekap.minCellHeight = Math.max(8.0, estHeadH * skala);
+            const ukur = ukurTinggiBarisRekap();
+            tinggiBarisSeragam = ukur.hasil;
+            if (ukur.total <= batasTinggiTabel) break;
+          }
+
+          // ==================== HALAMAN 1 - LEMBAR KIRI ====================
+          drawRekapTitleBlock(p1MarginL, p1TableW);
+
           doc.autoTable({
             startY: startY,
             margin: { left: p1MarginL, right: p1MarginR, top: marginTop, bottom: marginBottom },
             head: [head1Row],
             body: body1,
             theme: 'grid',
-            styles: {
-              font: 'helvetica',
-              fontSize: fontBody,
-              lineColor: [0, 0, 0],
-              lineWidth: 0.2,
-              textColor: [0, 0, 0],
-              cellPadding: { top: 0.14, right: 0.45, bottom: 0.14, left: 0.45 },
-              minCellHeight: rowH,
-              valign: 'middle'
-            },
-            headStyles: {
-              fillColor: [217, 225, 242],
-              textColor: [0, 0, 0],
-              fontStyle: 'bold',
-              fontSize: 5.5,
-              minCellHeight: estHeadH,
-              cellPadding: { top: 0.35, right: 0.35, bottom: 0.35, left: 0.35 }
+            styles: tblStylesRekap,
+            headStyles: tblHeadStylesRekap,
+            didParseCell: function(hookData) {
+              if (hookData.section === 'body') {
+                const targetH = tinggiBarisSeragam[hookData.row.index];
+                if (typeof targetH === 'number' && targetH > 0) {
+                  hookData.cell.styles.minCellHeight = targetH;
+                }
+              }
             },
             tableWidth: p1TableW,
             columnStyles: colStyles1
@@ -6960,26 +7075,15 @@ function replacePlaceholdersInDocument(doc, mapObj) {
           doc.addPage('a4', 'portrait');
           drawRekapTitleBlock(p2MarginL, p2TableW);
 
-          // Susunan kolom Halaman 2 (total = 205 mm):
-          // NO (8.5) + rightMapels + EKSTRAKURIKULER (34.0) + KETIDAKHADIRAN: Sakit (11.5), Izin (11.5), Tanpa Keterangan (16.0)
-          const wNo2 = 8.5;
-          const wEkskul = 34.0;
-          const wSakit = 11.5;
-          const wIzin = 11.5;
-          const wAlfa = 16.0;
-          const wAbsenTotal = wSakit + wIzin + wAlfa; // 39.0 mm
-          const fixedW2 = wNo2 + wEkskul + wAbsenTotal; // 81.5 mm
-          const remW2 = p2TableW - fixedW2; // 123.5 mm
-          const wEachMapel2 = rightMapels.length > 0 ? (remW2 / rightMapels.length) : 0;
-
-          // Gambar header Halaman 2 yang menyatu persis setinggi actualHeadH1
+          // Gambar header Halaman 2 yang menyatu persis setinggi actualHeadH1 (sama tinggi dengan Halaman 1)
           (function drawPage2RekapSyncedHeader(yTop, yBottom) {
-            const headerHeight = yBottom - yTop;
+            const headerHeight = Math.max(actualHeadH1, yBottom - yTop);
+            const yBotSynced = yTop + headerHeight;
             doc.setFillColor(217, 225, 242);
             doc.rect(p2MarginL, yTop, p2TableW, headerHeight, 'F');
 
-            const subH = Math.min(5.0, Math.max(3.6, headerHeight * 0.42));
-            const yAbsenSplit = yBottom - subH;
+            const subH = Math.min(4.8, Math.max(3.4, headerHeight * 0.28));
+            const yAbsenSplit = yBotSynced - subH;
             const mainH = Math.max(3.0, yAbsenSplit - yTop);
 
             const xStartEkskul = p2MarginL + wNo2 + (rightMapels.length * wEachMapel2);
@@ -6992,31 +7096,31 @@ function replacePlaceholdersInDocument(doc, mapObj) {
 
             // Garis border luar atas & bawah
             doc.line(p2MarginL, yTop, p2MarginL + p2TableW, yTop);
-            doc.line(p2MarginL, yBottom, p2MarginL + p2TableW, yBottom);
+            doc.line(p2MarginL, yBotSynced, p2MarginL + p2TableW, yBotSynced);
 
-            // Garis vertikal utama tiap kolom dari yTop sampai yBottom
+            // Garis vertikal utama tiap kolom dari yTop sampai yBotSynced
             let curX = p2MarginL;
-            doc.line(curX, yTop, curX, yBottom);
+            doc.line(curX, yTop, curX, yBotSynced);
 
             curX += wNo2;
-            doc.line(curX, yTop, curX, yBottom);
+            doc.line(curX, yTop, curX, yBotSynced);
 
             for (let i = 0; i < rightMapels.length; i++) {
               curX += wEachMapel2;
-              doc.line(curX, yTop, curX, yBottom);
+              doc.line(curX, yTop, curX, yBotSynced);
             }
 
             // Batas kanan EKSTRAKURIKULER (= awal KETIDAKHADIRAN)
             curX += wEkskul;
-            doc.line(curX, yTop, curX, yBottom);
+            doc.line(curX, yTop, curX, yBotSynced);
 
             // Batas kanan KETIDAKHADIRAN
-            doc.line(p2MarginL + p2TableW, yTop, p2MarginL + p2TableW, yBottom);
+            doc.line(p2MarginL + p2TableW, yTop, p2MarginL + p2TableW, yBotSynced);
 
             // Sub-garis KETIDAKHADIRAN (Sakit | Izin | Tanpa Keterangan) hanya di bawah yAbsenSplit
             doc.line(xStartAbsen, yAbsenSplit, xStartAbsen + wAbsenTotal, yAbsenSplit);
-            doc.line(xMid1Absen, yAbsenSplit, xMid1Absen, yBottom);
-            doc.line(xMid2Absen, yAbsenSplit, xMid2Absen, yBottom);
+            doc.line(xMid1Absen, yAbsenSplit, xMid1Absen, yBotSynced);
+            doc.line(xMid2Absen, yAbsenSplit, xMid2Absen, yBotSynced);
 
             // Tulis teks judul header Halaman 2
             let tx = p2MarginL;
@@ -7037,53 +7141,15 @@ function replacePlaceholdersInDocument(doc, mapObj) {
             drawCenteredBoxTextRekap('Tanpa Keterangan', xMid2Absen + wAlfa / 2, yAbsenSplit, subH, wAlfa, 4.9);
           })(startY, actualBodyStartY1);
 
-          const body2 = siswaList.map(function(s, idx) {
-            const mVals2 = rightMapels.map(function(m) {
-              return getNilaiSiswaUntukMapel(s.stuKey, m);
-            });
-            const ekskulStr = s.ekskulPredikat
-              ? (String(s.ekskulNama || 'Pramuka') + ' (' + s.ekskulPredikat + ')')
-              : String(s.ekskulNama || '');
-            return [s.no || (idx + 1)]
-              .concat(mVals2)
-              .concat([
-                ekskulStr,
-                (s.sakit !== undefined && s.sakit !== null) ? String(s.sakit) : '0',
-                (s.izin !== undefined && s.izin !== null) ? String(s.izin) : '0',
-                (s.alfa !== undefined && s.alfa !== null) ? String(s.alfa) : '0'
-              ]);
-          });
-
-          const colStyles2 = {
-            0: { cellWidth: wNo2, halign: 'center' }
-          };
-          for (let i = 0; i < rightMapels.length; i++) {
-            colStyles2[1 + i] = { cellWidth: wEachMapel2, halign: 'center', fontStyle: 'bold' };
-          }
-          const idxEkskul = 1 + rightMapels.length;
-          colStyles2[idxEkskul] = { cellWidth: wEkskul, halign: 'center' };
-          colStyles2[idxEkskul + 1] = { cellWidth: wSakit, halign: 'center' };
-          colStyles2[idxEkskul + 2] = { cellWidth: wIzin, halign: 'center' };
-          colStyles2[idxEkskul + 3] = { cellWidth: wAlfa, halign: 'center' };
-
           doc.autoTable({
             startY: actualBodyStartY1,
             margin: { left: p2MarginL, right: p2MarginR, top: actualBodyStartY1, bottom: marginBottom },
             body: body2,
             theme: 'grid',
-            styles: {
-              font: 'helvetica',
-              fontSize: fontBody,
-              lineColor: [0, 0, 0],
-              lineWidth: 0.2,
-              textColor: [0, 0, 0],
-              cellPadding: { top: 0.14, right: 0.45, bottom: 0.14, left: 0.45 },
-              minCellHeight: rowH,
-              valign: 'middle'
-            },
+            styles: tblStylesRekap,
             didParseCell: function(hookData) {
               if (hookData.section === 'body') {
-                const targetH = actualRowHeights1[hookData.row.index];
+                const targetH = tinggiBarisSeragam[hookData.row.index];
                 if (typeof targetH === 'number' && targetH > 0) {
                   hookData.cell.styles.minCellHeight = targetH;
                 }
